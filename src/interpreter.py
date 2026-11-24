@@ -23,6 +23,11 @@ def decode(memory, pc, end):
     return name, values, pc + size
 
 
+def bswap(value):
+    """Reverse four bytes of an unsigned 32-bit word."""
+    return int.from_bytes(value.to_bytes(WORD_BYTES, "little"), "big")
+
+
 def execute(memory, name, values):
     """Execute memory operations using direct and indirect addresses."""
     if name == 'LOAD':
@@ -34,6 +39,9 @@ def execute(memory, name, values):
     elif name == 'WRITE':
         pointer, source = values
         memory[memory[pointer]] = memory[source]
+    elif name == 'BSWAP':
+        pointer, offset, source = values
+        memory[memory[pointer] + offset] = bswap(memory[source])
     else:
         raise ValueError('Unsupported instruction')
 
