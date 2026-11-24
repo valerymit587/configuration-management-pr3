@@ -28,15 +28,35 @@ def parse_row(row):
     return name, (opcode, *values)
 
 
+def encode(instruction):
+    """Pack fields in little-endian order."""
+    name, fields = instruction
+    _, size, widths = SPECS[name]
+    word = fields[0]
+    shift = OPCODE_BITS
+    for value, width in zip(fields[1:], widths):
+        word |= value << shift
+        shift += width
+    return word.to_bytes(size, "little")
+
+
 def main():
     """Read CLI arguments and display intermediate representation."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source')
     parser.add_argument('output')
     parser.add_argument('--test', action='store_true')
-    parser.add_argument('--stage', type=int, choices=(1, 2), default=1)
+    parser.add_argument('--stage', type=int, choices=(1, 2), default=2)
     args = parser.parse_args()
     program = parse(args.source)
+    if args.stage == 2:
+        chunks = [encode(item) for item in program]
+        Path(args.output).write_bytes(b"".join(chunks))
+        print(f"Commands: {len(chunks)}")
+        if args.test:
+            for chunk in chunks:
+                print(", ".join(f"0x{byte:02X}" for byte in chunk))
+        return
     if args.test:
         for _, fields in program:
             print(', '.join(f'{key}={value}' for key, value in
