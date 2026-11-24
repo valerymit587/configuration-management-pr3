@@ -28,6 +28,13 @@ def bswap(value):
     return int.from_bytes(value.to_bytes(WORD_BYTES, "little"), "big")
 
 
+def checked_address(address):
+    """Reject addresses outside the unified memory."""
+    if not 0 <= address < MEMORY_SIZE:
+        raise ValueError("Address out of range")
+    return address
+
+
 def execute(memory, name, values):
     """Execute memory operations using direct and indirect addresses."""
     if name == 'LOAD':
@@ -35,13 +42,13 @@ def execute(memory, name, values):
         memory[address] = constant
     elif name == 'READ':
         target, pointer, offset = values
-        memory[target] = memory[memory[pointer] + offset]
+        memory[target] = memory[checked_address(memory[pointer] + offset)]
     elif name == 'WRITE':
         pointer, source = values
-        memory[memory[pointer]] = memory[source]
+        memory[checked_address(memory[pointer])] = memory[source]
     elif name == 'BSWAP':
         pointer, offset, source = values
-        memory[memory[pointer] + offset] = bswap(memory[source])
+        memory[checked_address(memory[pointer] + offset)] = bswap(memory[source])
     else:
         raise ValueError('Unsupported instruction')
 
