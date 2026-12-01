@@ -1,7 +1,7 @@
 """Unified-memory virtual machine with XML dumps."""
 import argparse
 from pathlib import Path
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as element_tree
 from src.isa import SPECS, OPCODE_BITS, OPCODE_MASK
 
 WORD_BYTES = 4
@@ -48,7 +48,8 @@ def execute(memory, name, values):
         memory[checked_address(memory[pointer])] = memory[source]
     elif name == 'BSWAP':
         pointer, offset, source = values
-        memory[checked_address(memory[pointer] + offset)] = bswap(memory[source])
+        value = bswap(memory[source])
+        memory[checked_address(memory[pointer] + offset)] = value
     else:
         raise ValueError('Unsupported instruction')
 
@@ -70,12 +71,13 @@ def dump(memory, path, start, end):
     """Write inclusive address range to XML."""
     if not 0 <= start <= end < len(memory):
         raise ValueError('Invalid dump range')
-    root = ET.Element('memory')
+    root = element_tree.Element('memory')
     for address in range(start, end + 1):
-        ET.SubElement(root, 'cell', address=str(address)).text = str(
-            memory[address])
-    ET.indent(root)
-    ET.ElementTree(root).write(path, encoding='utf-8', xml_declaration=True)
+        cell = element_tree.SubElement(root, 'cell', address=str(address))
+        cell.text = str(memory[address])
+    element_tree.indent(root)
+    tree = element_tree.ElementTree(root)
+    tree.write(path, encoding='utf-8', xml_declaration=True)
 
 
 def main():

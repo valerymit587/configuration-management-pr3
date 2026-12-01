@@ -4,6 +4,9 @@ import csv
 from pathlib import Path
 from src.isa import SPECS, OPCODE_BITS
 
+FIELD_STAGE = 1
+BINARY_STAGE = 2
+
 
 def parse(path):
     """Translate CSV rows into tuples of numeric instruction fields."""
@@ -46,10 +49,13 @@ def main():
     parser.add_argument('source')
     parser.add_argument('output')
     parser.add_argument('--test', action='store_true')
-    parser.add_argument('--stage', type=int, choices=(1, 2), default=2)
+    parser.add_argument(
+        '--stage', type=int, choices=(FIELD_STAGE, BINARY_STAGE),
+        default=BINARY_STAGE,
+    )
     args = parser.parse_args()
     program = parse(args.source)
-    if args.stage == 2:
+    if args.stage == BINARY_STAGE:
         chunks = [encode(item) for item in program]
         Path(args.output).write_bytes(b"".join(chunks))
         print(f"Commands: {len(chunks)}")
